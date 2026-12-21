@@ -1,0 +1,60 @@
+name: Daily Shopping Shorts
+
+on:
+  workflow_dispatch:
+    inputs:
+      upload:
+        description: "유튜브 자동 업로드 실행 여부 (true/false)"
+        required: false
+        default: "false"
+  schedule:
+    - cron: "0 0 * * *"
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-upload:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install FFmpeg and Korean fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-nanum
+
+      - name: Install Python dependencies
+        run: |
+          pip install -r requirements.txt
+
+      - name: Render Short (and optional upload)
+        env:
+          ENABLE_UPLOAD: ${{ github.event.inputs.upload || 'false' }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+        run: |
+          python main.py
+
+      - name: Upload rendered MP4 artifact
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rendered-short
+          path: output/*.mp4
+
+      - name: Commit updated products.json
+        if: github.event.inputs.upload == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add products.json
+          git diff --staged --quiet || (git commit -m "chore: mark uploaded short" && git push)
