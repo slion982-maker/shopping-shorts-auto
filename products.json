@@ -37,7 +37,7 @@
   },
   {
     "id": "medicube-01",
-    "used": false,
+    "used": used,
     "title": "한국보다 미국·영국에서 먼저 1위 찍은 K-뷰티 정체",
     "banner_top": "한국보다 미국·영국에서",
     "banner_bottom": "먼저 1위 찍은 이유",
